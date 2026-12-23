@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Aurelia: Emberfall Vale — Open World Adventure</title>
+<meta name="description" content="A complete single-file open-world action RPG: explore five biomes, quest, fight, craft, trade and face the Ember Dragon.">
+<style>
+  :root{--gold:#f4c542;--ink:#0d1020;--panel:rgba(13,16,32,.92);--line:#3a4166;--txt:#eef1ff;--mut:#9aa3c7;--hp:#e5484d;--mp:#4f8ff7;--st:#53c978}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#070912;color:var(--txt);font-family:Georgia,'Times New Roman',serif;overflow:hidden;height:100%}
+  #wrap{display:flex;flex-direction:column;align-items:center;height:100dvh;padding:8px;gap:6px}
+  header{display:flex;align-items:center;gap:14px;width:min(1180px,100%);justify-content:space-between}
+  h1{font-size:clamp(17px,3vw,26px);margin:0;letter-spacing:2px;color:var(--gold);text-shadow:0 2px 12px rgba(244,197,66,.35)}
+  h1 small{display:block;font-size:11px;letter-spacing:4px;color:var(--mut);font-weight:normal}
+  .hbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  button{font-family:inherit;cursor:pointer;background:#1b2140;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px}
+  button:hover{border-color:var(--gold);color:var(--gold)}
+  button:disabled{opacity:.45;cursor:default}
+  #stage{position:relative;width:min(1180px,100%);flex:1;min-height:0}
+  canvas#game{width:100%;height:100%;display:block;border:2px solid var(--line);border-radius:12px;background:#87b56a;touch-action:none}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,7,16,.72);border-radius:12px;z-index:30;padding:14px}
+  .card{background:var(--panel);border:1px solid var(--gold);border-radius:14px;max-width:640px;width:100%;max-height:100%;overflow:auto;padding:22px 26px;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+  .card h2{margin:0 0 6px;color:var(--gold);letter-spacing:1px}
+  .card p{line-height:1.55;color:#d7dcf5;margin:8px 0}
+  .card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .card .row button{flex:1;padding:11px;font-size:15px}
+  .primary{background:linear-gradient(180deg,#8a6414,#6b4d0e);border-color:var(--gold);color:#fff3d6}
+  kbd{background:#262d52;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:1px 7px;font-family:monospace;font-size:12px}
+  table.keys{border-collapse:collapse;width:100%;margin-top:8px}
+  table.keys td{padding:4px 6px;border-bottom:1px solid #232a4d;font-size:14px}
+  #hud{position:absolute;left:12px;top:10px;z-index:10;pointer-events:none;width:min(300px,52vw)}
+  .bar{height:15px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:8px;margin-bottom:4px;overflow:hidden;position:relative}
+  .bar>i{display:block;height:100%;transition:width .18s}
+  .bar span{position:absolute;inset:0;font-size:10px;text-align:center;line-height:15px;text-shadow:0 1px 2px #000;font-family:monospace}
+  #hpFill{background:linear-gradient(90deg,#b3232a,var(--hp))} #mpFill{background:linear-gradient(90deg,#2b5fb8,var(--mp))}
+  #stFill{background:linear-gradient(90deg,#2f8a4c,var(--st))} #xpFill{background:linear-gradient(90deg,#8a6414,var(--gold))}
+  .bar.xp{height:8px}
+  #statLine{font-family:monospace;font-size:12px;text-shadow:0 1px 3px #000;background:rgba(0,0,0,.35);display:inline-block;padding:2px 8px;border-radius:6px}
+  #clock{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:10;background:rgba(0,0,0,.45);padding:4px 14px;border-radius:999px;font-family:monospace;font-size:13px;pointer-events:none;white-space:nowrap}
+  #questBox{position:absolute;top:48px;right:12px;z-index:10;width:min(270px,44vw);background:rgba(13,16,32,.78);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;padding:9px 12px;pointer-events:none}
+  #questBox b{color:var(--gold);font-size:13px;letter-spacing:1px}
+  #questBox div{font-size:13px;line-height:1.45;margin-top:2px}
+  #questBox .prog{color:var(--mut);font-family:monospace;font-size:12px}
+  #toast{position:absolute;bottom:86px;left:50%;transform:translateX(-50%);z-index:20;background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:9px 18px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:92%;text-align:center}
+  #prompt{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:10;background:rgba(0,0,0,.6);border-radius:999px;padding:6px 16px;font-size:14px;display:none;pointer-events:none;white-space:nowrap}
+  #hotbar{position:absolute;bottom:10px;left:12px;z-index:10;display:flex;gap:6px;pointer-events:none}
+  .slot{width:52px;height:52px;background:rgba(13,16,32,.8);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:21px;line-height:34px;position:relative}
+  .slot small{position:absolute;bottom:1px;left:0;right:0;font-size:9px;color:var(--mut);line-height:11px;font-family:monospace}
+  .slot.on{border-color:var(--gold);box-shadow:0 0 10px rgba(244,197,66,.5)}
+  #minimap{position:absolute;right:12px;bottom:10px;z-index:10;border:2px solid var(--line);border-radius:10px;background:#10142a}
+  #dialog{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;z-index:25;width:min(680px,94%);background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:16px 20px;display:none}
+  #dialog h3{margin:0;color:var(--gold)} #dialog .role{color:var(--mut);font-size:12px;letter-spacing:2px}
+  #dialog p{line-height:1.55;margin:9px 0}
+  #dialog .opts{display:flex;gap:7px;flex-wrap:wrap}
+  #panel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:26;width:min(720px,95%);max-height:92%;overflow:auto;background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:18px 22px;display:none}
+  #panel h2{margin:0 0 10px;color:var(--gold)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+  .item{border:1px solid var(--line);border-radius:10px;padding:9px;background:#141a36;font-size:13px;line-height:1.4}
+  .item .ic{font-size:24px} .item b{display:block}
+  .item button{width:100%;margin-top:6px;padding:5px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs button.on{border-color:var(--gold);color:var(--gold)}
+  #bossBar{position:absolute;bottom:76px;left:50%;transform:translateX(-50%);width:min(560px,86%);z-index:11;display:none;text-align:center}
+  #bossBar .bar{height:17px;border-color:var(--gold)} #bossFill{background:linear-gradient(90deg,#7a1020,#e5484d)}
+  #bossBar b{color:#ffb3b8;letter-spacing:2px;text-shadow:0 1px 4px #000;font-size:13px}
+  #touch{position:absolute;inset:auto 0 0 0;z-index:15;display:none;justify-content:space-between;padding:0 14px 74px;pointer-events:none}
+  #joy{width:118px;height:118px;border:2px solid rgba(255,255,255,.4);border-radius:50%;position:relative;pointer-events:auto;background:rgba(0,0,0,.25)}
+  #joyKnob{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55);position:absolute;left:34px;top:34px}
+  .tbtns{display:grid;grid-template-columns:56px 56px;gap:9px;pointer-events:auto}
+  .tbtns button{height:56px;border-radius:50%;font-size:19px;background:rgba(13,16,32,.65)}
+  footer{font-size:12px;color:var(--mut);text-align:center;width:min(1180px,100%)}
+  @media (pointer:coarse){#touch{display:flex} #minimap{bottom:210px} footer{display:none}}
+  @media (max-width:640px){#questBox{display:none} .slot{width:42px;height:42px;font-size:17px;line-height:27px}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>AURELIA<small>EMBERFALL VALE · OPEN WORLD</small></h1>
+    <div class="hbtns">
+      <button id="btnInv">🎒 Inventory (I)</button>
+      <button id="btnMap">🗺️ Map (M)</button>
+      <button id="btnSound">🔊 Sound</button>
+      <button id="btnSave">💾 Save</button>
+      <button id="btnHelp">? Help</button>
+    </div>
+  </header>
+  <div id="stage">
+    <canvas id="game" width="1120" height="640"></canvas>
+    <div id="hud">
+      <div class="bar"><i id="hpFill"></i><span id="hpTxt"></span></div>
+      <div class="bar"><i id="mpFill"></i><span id="mpTxt"></span></div>
+      <div class="bar"><i id="stFill"></i><span id="stTxt"></span></div>
+      <div class="bar xp"><i id="xpFill"></i></div>
+      <span id="statLine"></span>
+    </div>
+    <div id="clock">☀️ Day 1 · 08:00</div>
+    <div id="questBox"><b>◆ QUEST</b><div id="questTxt"></div><div class="prog" id="questProg"></div></div>
+    <div id="bossBar"><b>🔥 PYRAXIS, THE EMBER DRAGON 🔥</b><div class="bar"><i id="bossFill"></i><span id="bossTxt"></span></div></div>
+    <div id="hotbar"></div>
+    <canvas id="minimap" width="168" height="126"></canvas>
+    <div id="prompt"></div>
+    <div id="toast"></div>
+    <div id="dialog"><div class="role" id="dlgRole"></div><h3 id="dlgName"></h3><p id="dlgText"></p><div class="opts" id="dlgOpts"></div></div>
+    <div id="panel"></div>
+    <div id="touch">
+      <div id="joy"><div id="joyKnob"></div></div>
+      <div class="tbtns">
+        <button data-act="atk">⚔️</button><button data-act="use">✋</button>
+        <button data-act="dash">💨</button><button data-act="pot">🧪</button>
+      </div>
+    </div>
+    <div class="overlay" id="menu"></div>
+  </div>
+  <footer><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd>/<kbd>J</kbd> attack · <kbd>K</kbd> magic · <kbd>L</kbd> dash · <kbd>E</kbd> talk / gather / open · <kbd>1-3</kbd> weapon · <kbd>Q</kbd> potion · <kbd>I</kbd> inventory · <kbd>M</kbd> map · <kbd>P</kbd> pause</footer>
+</div>
+<script>
+'use strict';
+/* ============================================================
+   AURELIA: EMBERFALL VALE — a complete open-world action RPG
+   in one HTML file. No assets, no libraries, no build step.
+   World: 3200x2400 px, five biomes, a village, ruins, a lake,
+   a volcano lair. Systems: quests, NPC dialogue + shop + inn,
+   3-weapon combat, enemy AI, a boss, inventory/equipment,
+   gathering + crafting, day/night + weather, minimap + world
+   map, particles, synthesized sound, touch controls, saves.
+   ============================================================ */
+const cvs=document.getElementById('game'),ctx=cvs.getContext('2d');
+const mm=document.getElementById('minimap'),mmx=mm.getContext('2d');
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const lerp=(a,b,t)=>a+(b-a)*t;
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rng=mulberry(20261224);
+const WORLD={w:3200,h:2400};
+const SAVE_KEY='aurelia-emberfall-save-v1';
+
+/* ---------------- item catalogue ---------------- */
+const ITEMS={
+  sword1:{n:'Rusty Sword',ic:'🗡️',kind:'weapon',slot:'sword',atk:9,price:0,desc:'Better than a stick. Barely.'},
+  sword2:{n:'Knight Blade',ic:'⚔️',kind:'weapon',slot:'sword',atk:17,price:140,desc:'Forged by Bram the smith.'},
+  sword3:{n:'Emberbrand',ic:'🔥',kind:'weapon',slot:'sword',atk:28,price:0,desc:'It hums near the volcano.'},
+  bow1:{n:'Hunting Bow',ic:'🏹',kind:'weapon',slot:'bow',atk:11,price:90,desc:'Arrows are unlimited. Magic.'},
+  bow2:{n:'Stormbow',ic:'🌩️',kind:'weapon',slot:'bow',atk:20,price:260,desc:'Arrows crackle with static.'},
+  staff1:{n:'Apprentice Staff',ic:'🪄',kind:'weapon',slot:'staff',atk:14,price:110,desc:'Casts a homing ember bolt.'},
+  staff2:{n:'Archmage Rod',ic:'🔮',kind:'weapon',slot:'staff',atk:24,price:320,desc:'The crystal remembers spells.'},
+  armor1:{n:'Leather Armor',ic:'🦺',kind:'armor',def:3,price:80,desc:'Smells of the tannery.'},
+  armor2:{n:'Plate Armor',ic:'🛡️',kind:'armor',def:7,price:240,desc:'Heavy, honest steel.'},
+  armor3:{n:'Dragonscale',ic:'🐉',kind:'armor',def:12,price:0,desc:'Scales of Pyraxis herself.'},
+  potion:{n:'Health Potion',ic:'🧪',kind:'use',price:25,desc:'Restores 55 HP. [Q]'},
+  elixir:{n:'Mana Elixir',ic:'💙',kind:'use',price:20,desc:'Restores 50 MP.'},
+  bread:{n:'Village Bread',ic:'🍞',kind:'use',price:8,desc:'Restores 22 HP.'},
+  wood:{n:'Pine Wood',ic:'🪵',kind:'mat',price:4,desc:'Gathered from trees.'},
+  herb:{n:'Moon Herb',ic:'🌿',kind:'mat',price:9,desc:'Glows faintly at night.'},
+  ore:{n:'Iron Ore',ic:'⛏️',kind:'mat',price:14,desc:'From rocks and golems.'},
+  crystal:{n:'Star Crystal',ic:'💎',kind:'mat',price:45,desc:'Fallen sky, solidified.'},
+  slimegel:{n:'Slime Gel',ic:'🟢',kind:'mat',price:6,desc:'Wobbly. Slightly warm.'},
+  fang:{n:'Wolf Fang',ic:'🦷',kind:'mat',price:11,desc:'Proof of a hard fight.'},
+  bone:{n:'Ancient Bone',ic:'🦴',kind:'mat',price:13,desc:'It rattles on its own.'},
+  emberheart:{n:'Ember Heart',ic:'❤️‍🔥',kind:'quest',price:0,desc:'The heart of Pyraxis.'},
+  key:{n:'Ruins Key',ic:'🗝️',kind:'quest',price:0,desc:'Opens the Sunken Vault.'},
+};
+const RECIPES=[
+  {out:'potion',need:{herb:2,slimegel:1},label:'Health Potion = 2 Moon Herb + 1 Slime Gel'},
+  {out:'elixir',need:{herb:1,crystal:1},label:'Mana Elixir = 1 Moon Herb + 1 Star Crystal'},
+  {out:'sword2',need:{ore:4,wood:2},label:'Knight Blade = 4 Iron Ore + 2 Pine Wood'},
+  {out:'armor2',need:{ore:6,fang:2},label:'Plate Armor = 6 Iron Ore + 2 Wolf Fang'},
+  {out:'bread',need:{herb:1},label:'Village Bread = 1 Moon Herb (trail recipe)'},
+];
+
+/* ---------------- world layout ----------------
+   Village centre (1600,1200). Snow north, forest west,
+   lake south-west, desert south-east, volcano north-east,
+   sunken ruins south-centre. */
+const ZONES=[
+  {name:'❄️ Frostmere Peaks',x:0,y:0,w:3200,h:520,col:'#dfe9f5'},
+  {name:'🌲 Whisperwood',x:0,y:520,w:1050,h:1300,col:'#5d8f4e'},
+  {name:'🏡 Emberfall Village',x:1050,y:760,w:1100,h:950,col:'#86b45e'},
+  {name:'🌵 Suncrack Desert',x:2150,y:1300,w:1050,h:1100,col:'#e3c07a'},
+  {name:'🌋 Pyraxis Volcano',x:2300,y:520,w:900,h:780,col:'#6e5548'},
+  {name:'🏛️ Sunken Ruins',x:1050,y:1710,w:1100,h:690,col:'#7d9b76'},
+  {name:'🌊 Mirror Lake',x:0,y:1820,w:1050,h:580,col:'#6fae7e'},
+];
+function zoneAt(x,y){for(const z of ZONES)if(x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h)return z;return ZONES[2]}
+const LAKE={x:430,y:2080,rx:330,ry:190};
+const props=[];   // {kind,x,y,r,hp?,solid,icon?...}
+const colliders=[]; // {x,y,w,h} houses / walls
+function addProp(kind,x,y,r,solid,extra){const p=Object.assign({kind,x,y,r,solid:!!solid,seed:rng()*10},extra||{});props.push(p);return p}
+function scatter(kind,n,x0,y0,x1,y1,r,solid,extra){
+  for(let i=0;i<n;i++){const x=x0+rng()*(x1-x0),y=y0+rng()*(y1-y0);
+    if(Math.hypot(x-1600,y-1200)<210)continue;                       // keep village square clear
+    if(((x-LAKE.x)/LAKE.rx)**2+((y-LAKE.y)/LAKE.ry)**2<1.15)continue; // not in the lake
+    addProp(kind,x,y,r*(0.8+rng()*0.5),solid,typeof extra==='function'?extra():extra);}
+}
+const HOUSES=[
+  {x:1330,y:980,w:150,h:110,col:'#b56545',roof:'#7c3f2a',label:'Inn'},
+  {x:1720,y:960,w:150,h:110,col:'#c9a15e',roof:'#8a5a33',label:'Smithy'},
+  {x:1310,y:1330,w:140,h:105,col:'#a8b8c8',roof:'#4d6478',label:'Shop'},
+  {x:1740,y:1340,w:140,h:105,col:'#c8a8b8',roof:'#78504d',label:'Elder House'},
+  {x:1525,y:760,w:150,h:110,col:'#d8cfae',roof:'#5d7a4d',label:'Chapel'},
+];
+for(const h of HOUSES)colliders.push({x:h.x,y:h.y,w:h.w,h:h.h});
+addProp('fountain',1600,1200,34,true); addProp('well',1460,1140,18,true);
+addProp('shrine',1600,880,26,true,{name:'Shrine of Dawn'});
+addProp('shrine',420,760,26,true,{name:'Whisperwood Shrine'});
+addProp('shrine',2820,2050,26,true,{name:'Desert Shrine'});
+addProp('shrine',700,300,26,true,{name:'Frost Shrine'});
+scatter('pine',150,60,560,1000,1780,17,true); scatter('pine',60,60,60,3140,470,17,true);
+scatter('oak',70,1100,800,2100,1680,19,true); scatter('oak',40,1100,1760,2100,2340,19,true);
+scatter('cactus',55,2200,1360,3140,2340,15,true);
+scatter('rock',70,80,80,3120,2320,16,true); scatter('rock',40,2350,560,3140,1240,18,true);
+scatter('crystal',26,100,80,3100,460,14,true); scatter('crystal',14,2350,560,3140,1240,14,true);
+scatter('herb',60,80,560,3120,2320,11,false); scatter('flower',130,80,560,3120,2320,7,false);
+scatter('mushroom',40,80,560,1000,1780,9,false);
+scatter('pillar',26,1150,1780,2050,2330,16,true); scatter('torch',18,1200,900,2000,1600,8,true);
+scatter('torch',10,2400,600,3100,1200,8,true);
+addProp('lava',2760,760,120,false); addProp('lava',2960,1020,90,false); addProp('lava',2520,1080,70,false);
+addProp('vault',1600,2240,40,true,{name:'Sunken Vault'});
+const CHESTS=[
+  {x:300,y:640,loot:{gold:60,item:'potion',n:2},label:'Whisperwood chest'},
+  {x:620,y:220,loot:{gold:90,item:'crystal',n:2},label:'Frost chest'},
+  {x:2880,y:2200,loot:{gold:150,item:'bow2'},label:'Desert chest'},
+  {x:1240,y:1960,loot:{gold:80,item:'armor2'},label:'Ruins chest'},
+  {x:1980,y:2050,loot:{gold:110,item:'staff2'},label:'Ruins chest'},
+  {x:2500,y:640,loot:{gold:70,item:'elixir',n:2},label:'Volcano chest'},
+  {x:900,y:1900,loot:{gold:65,item:'potion',n:3},label:'Lakeshore chest'},
+  {x:1600,y:2240,loot:{gold:300,item:'sword3'},label:'Sunken Vault',locked:true},
+].map(c=>Object.assign(c,{opened:false}));
+/* spatial grid over solid props so collision stays fast with ~900 props */
+const SOLID_GRID=new Map();
+for(const p of props){if(!p.solid)continue;
+  const k=Math.floor(p.x/128)+','+Math.floor(p.y/128);
+  if(!SOLID_GRID.has(k))SOLID_GRID.set(k,[]);SOLID_GRID.get(k).push(p);}
+
+/* ---------------- NPCs & quests ---------------- */
+const NPCS=[
+  {id:'elder',name:'Elder Maren',role:'VILLAGE ELDER',x:1600,y:1120,col:'#8e6cc8',icon:'🧙‍♀️',home:{x:1600,y:1120}},
+  {id:'bram',name:'Bram',role:'BLACKSMITH',x:1795,y:1130,col:'#c86a3a',icon:'⚒️',home:{x:1795,y:1130}},
+  {id:'lila',name:'Lila',role:'SHOPKEEPER',x:1380,y:1480,col:'#3aa655',icon:'🧺',home:{x:1380,y:1480}},
+  {id:'inn',name:'Tomas',role:'INNKEEPER',x:1405,y:1130,col:'#3a7ac8',icon:'🍺',home:{x:1405,y:1130}},
+  {id:'finn',name:'Finn',role:'FISHERMAN',x:820,y:1960,col:'#3ab8b0',icon:'🎣',home:{x:820,y:1960}},
+  {id:'sage',name:'Sage Yuna',role:'HERBALIST',x:520,y:1050,col:'#7ac83a',icon:'🌿',home:{x:520,y:1050}},
+  {id:'guard',name:'Captain Rhea',role:'VILLAGE GUARD',x:1600,y:1420,col:'#c83a4a',icon:'🛡️',home:{x:1600,y:1420}},
+  {id:'nomad',name:'Zahir',role:'DESERT NOMAD',x:2620,y:1780,col:'#d8a83a',icon:'🐪',home:{x:2620,y:1780}},
+];
+const QUESTS=[
+  {id:'q1',title:'A Village in Need',text:'Speak with Elder Maren by the fountain.',type:'talk',target:'elder',reward:{gold:30,xp:20}},
+  {id:'q2',title:'Herbs for the Healer',text:'Gather 5 Moon Herbs (🌿, press E) for Sage Yuna in Whisperwood.',type:'item',item:'herb',need:5,turnIn:'sage',reward:{gold:60,xp:45,item:'potion',n:2}},
+  {id:'q3',title:'Slime Trouble',text:'Defeat 6 slimes around the village fields.',type:'kill',mob:'slime',need:6,turnIn:'guard',reward:{gold:80,xp:70}},
+  {id:'q4',title:'The Smith\u2019s Order',text:'Mine 4 Iron Ore (rocks ⛏️) and bring them to Bram.',type:'item',item:'ore',need:4,turnIn:'bram',reward:{gold:70,xp:80,item:'sword2'}},
+  {id:'q5',title:'Wolves of Whisperwood',text:'Defeat 5 wolves in the western forest.',type:'kill',mob:'wolf',need:5,turnIn:'guard',reward:{gold:130,xp:120,item:'armor1'}},
+  {id:'q6',title:'The Sunken Vault',text:'Take the Ruins Key from the skeleton captain in the Sunken Ruins (south), open the Vault.',type:'vault',need:1,turnIn:'elder',reward:{gold:200,xp:180}},
+  {id:'q7',title:'Embers Rising',text:'Defeat 4 wraiths on the volcano slopes (north-east).',type:'kill',mob:'wraith',need:4,turnIn:'elder',reward:{gold:220,xp:220,item:'elixir',n:2}},
+  {id:'q8',title:'Pyraxis, the Ember Dragon',text:'Slay Pyraxis at the volcano crater and bring her Ember Heart to Elder Maren.',type:'boss',need:1,turnIn:'elder',reward:{gold:600,xp:500,item:'armor3'}},
+  {id:'q9',title:'Legend of Emberfall',text:'You saved the Vale. Free-roam: finish chests, reach level 10, master every biome.',type:'free',need:0,reward:{gold:0,xp:0}},
+];
+const SHOP_STOCK=['potion','elixir','bread','bow1','staff1','armor1','sword2','bow2','staff2','armor2'];
+
+/* ---------------- enemies ---------------- */
+const MOB_TYPES={
+  slime:{name:'Slime',icon:'🟢',hp:34,atk:6,spd:52,xp:14,gold:[4,11],r:17,col:'#5fc95f',loot:'slimegel',aggro:210},
+  wolf:{name:'Dire Wolf',icon:'🐺',hp:58,atk:11,spd:118,xp:26,gold:[6,16],r:18,col:'#8a93a8',loot:'fang',aggro:300},
+  skeleton:{name:'Skeleton',icon:'💀',hp:82,atk:14,spd:74,xp:42,gold:[12,28],r:17,col:'#e8e4d8',loot:'bone',aggro:290,ranged:true},
+  golem:{name:'Stone Golem',icon:'🗿',hp:190,atk:20,spd:44,xp:75,gold:[25,55],r:26,col:'#9a8a7a',loot:'ore',aggro:240},
+  wraith:{name:'Ember Wraith',icon:'👻',hp:105,atk:18,spd:96,xp:65,gold:[20,45],r:18,col:'#b48ae0',loot:'crystal',aggro:330,ranged:true},
+  scorpion:{name:'Dune Scorpion',icon:'🦂',hp:70,atk:15,spd:88,xp:38,gold:[10,24],r:18,col:'#d8a83a',loot:'fang',aggro:270},
+  yeti:{name:'Frost Yeti',icon:'🦍',hp:150,atk:19,spd:66,xp:70,gold:[22,50],r:24,col:'#eef4fb',loot:'crystal',aggro:260},
+  boss:{name:'Pyraxis',icon:'🐉',hp:950,atk:26,spd:82,xp:600,gold:[500,500],r:46,col:'#c83a2a',loot:'emberheart',aggro:520,ranged:true,boss:true},
+};
+function spawnMobs(){
+  const m=[];const put=(type,x,y,extra)=>{const t=MOB_TYPES[type];
+    m.push(Object.assign({type,x,y,home:{x,y},hp:t.hp,maxhp:t.hp,dir:rng()*6.28,state:'patrol',t:rng()*2,atkCd:0,hitT:0,slow:0,dead:false,respawn:0},extra||{}))};
+  for(let i=0;i<14;i++)put('slime',1050+rng()*1100,780+rng()*900);
+  for(let i=0;i<10;i++)put('wolf',120+rng()*820,600+rng()*1100);
+  for(let i=0;i<9;i++)put('skeleton',1150+rng()*900,1800+rng()*520);
+  put('skeleton',1600,2140,{captain:true,hp:220,maxhp:220});
+  for(let i=0;i<7;i++)put('golem',2350+rng()*760,580+rng()*640);
+  for(let i=0;i<8;i++)put('wraith',2350+rng()*760,560+rng()*680);
+  for(let i=0;i<9;i++)put('scorpion',2220+rng()*900,1400+rng()*900);
+  for(let i=0;i<8;i++)put('yeti',120+rng()*2960,80+rng()*400);
+  for(let i=0;i<5;i++)put('wolf',120+rng()*820,1900+rng()*420);
+  put('boss',2760,700);
+  return m;
+}
+
+/* ---------------- game state ---------------- */
+let S=null;               // serialisable save state
+let mobs=[],shots=[],parts=[],floaters=[],drops=[];
+let cam={x:1600,y:1200},keys={},running=false,paused=false,uiOpen=false;
+let swingT=0,castCd=0,shootCd=0,dashCd=0,hurtT=0,weather='clear',weatherT=40,zoneName='',zoneT=0;
+let joyVec={x:0,y:0};
+function freshState(){return{
+  px:1600,py:1280,face:1,aim:0,hp:120,maxhp:120,mp:60,maxmp:60,st:100,
+  level:1,xp:0,gold:45,weapon:'sword',quest:0,qprog:0,kills:0,deaths:0,
+  inv:{sword1:1,potion:2,bread:1},equip:{sword:'sword1',bow:null,staff:null,armor:null},
+  day:1,clock:8*60,chests:[],flags:{},playSec:0,
+}}
+function invCount(id){return S.inv[id]||0}
+function give(id,n){S.inv[id]=(S.inv[id]||0)+(n||1);if(S.inv[id]<=0)delete S.inv[id]}
+function playerAtk(){const w=S.equip[S.weapon];return w?ITEMS[w].atk:5}
+function playerDef(){return S.equip.armor?ITEMS[S.equip.armor].def:0}
+function xpNeed(){return 60+(S.level-1)*45}
+
+/* ---------------- sound (synthesised, no assets) ---------------- */
+let audioCtx=null,soundOn=true;
+function beep(f,d,type,vol,slide){if(!soundOn)return;try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
+  g.gain.setValueAtTime(vol||.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+d);}catch(e){}}
+const sfx={swing:()=>beep(520,.12,'sawtooth',.04,-380),hit:()=>beep(180,.1,'square',.07,-90),
+  hurt:()=>beep(140,.18,'sawtooth',.09,-60),coin:()=>{beep(990,.08,'sine',.06);setTimeout(()=>beep(1320,.12,'sine',.06),60)},
+  quest:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.08),i*110))},
+  level:()=>{[392,523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.3,'triangle',.09),i*120))},
+  magic:()=>beep(880,.25,'sine',.06,660),bow:()=>beep(700,.09,'triangle',.05,-420),
+  chest:()=>{[659,880,1174].forEach((f,i)=>setTimeout(()=>beep(f,.2,'triangle',.08),i*90))},
+  death:()=>beep(320,.7,'sawtooth',.08,-260),talk:()=>beep(660,.07,'sine',.04)};
+
+/* ---------------- helpers: toast / floaters / particles ---------------- */
+let toastTimer=null;
+function toast(msg,ms){const t=$('toast');t.innerHTML=msg;t.style.opacity=1;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.opacity=0,ms||2600)}
+function floater(x,y,txt,col){floaters.push({x,y,txt,col:col||'#fff',t:0})}
+function burst(x,y,col,n,spd){for(let i=0;i<(n||12);i++){const a=rng()*6.28,s=(spd||90)*(0.3+rng());
+  parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,t:0,life:.5+rng()*.6,col,r:2+rng()*3})}}
+function gainXp(n){S.xp+=n;floater(S.px,S.py-44,'+'+n+' XP','#f4c542');
+  while(S.xp>=xpNeed()){S.xp-=xpNeed();S.level++;S.maxhp+=16;S.maxmp+=8;S.hp=S.maxhp;S.mp=S.maxmp;
+    sfx.level();burst(S.px,S.py,'#f4c542',42,160);toast('⭐ <b>Level '+S.level+'!</b> Max HP/MP increased and fully restored.');}}
+
+/* ---------------- quests ---------------- */
+function curQuest(){return QUESTS[Math.min(S.quest,QUESTS.length-1)]}
+function questProgressText(){const q=curQuest();
+  if(q.type==='item')return Math.min(invCount(q.item),q.need)+' / '+q.need+' '+ITEMS[q.item].n;
+  if(q.type==='kill'||q.type==='vault'||q.type==='boss')return Math.min(S.qprog,q.need)+' / '+q.need;
+  return '';}
+function questReady(){const q=curQuest();
+  if(q.type==='item')return invCount(q.item)>=q.need;
+  if(q.type==='kill'||q.type==='vault'||q.type==='boss')return S.qprog>=q.need;
+  return false;}
+function completeQuest(){const q=curQuest(),r=q.reward;
+  if(q.type==='item')give(q.item,-q.need);
+  if(r.gold){S.gold+=r.gold} if(r.xp)gainXp(r.xp);
+  if(r.item){give(r.item,r.n||1);autoEquip(r.item)}
+  sfx.quest();burst(S.px,S.py-20,'#f4c542',36,150);
+  toast('✅ <b>Quest complete: '+q.title+'</b><br>Reward: '+(r.gold?r.gold+' gold ':'')+(r.xp?'+'+r.xp+' XP ':'')+(r.item?'· '+ITEMS[r.item].icon+' '+ITEMS[r.item].n:''),4200);
+  S.quest++;S.qprog=0;const nq=curQuest();
+  if(nq&&nq.type!=='free')setTimeout(()=>toast('◆ <b>New quest: '+nq.title+'</b><br>'+nq.text,4200),4400);
+  if(q.id==='q8')setTimeout(showVictory,1200);
+  updateHud();saveGame(true);}
+function onKill(mob){S.kills++;const q=curQuest();
+  if(q.type==='kill'&&q.mob===mob.type){S.qprog++;toast('◆ '+q.title+': '+Math.min(S.qprog,q.need)+' / '+q.need,1800);
+    if(questReady())toast('✅ Objective done — return to '+(NPCS.find(n=>n.id===q.turnIn)||{}).name+'.',3400);}
+  if(mob.type==='boss'&&q.type==='boss'){S.qprog=1;toast('🐉 <b>Pyraxis has fallen!</b> Take the Ember Heart to Elder Maren.',5000)}
+  if(mob.captain){give('key',1);toast('🗝️ The skeleton captain dropped the <b>Ruins Key</b>! The Vault is just south.',4600);sfx.chest()}}
+function autoEquip(id){const it=ITEMS[id];if(!it)return;
+  if(it.kind==='weapon'){const cur=S.equip[it.slot];
+    if(!cur||ITEMS[cur].atk<it.atk){S.equip[it.slot]=id;toast(it.icon+' Equipped <b>'+it.n+'</b> (ATK '+it.atk+')',2600)}}
+  if(it.kind==='armor'){const cur=S.equip.armor;
+    if(!cur||ITEMS[cur].def<it.def){S.equip.armor=id;toast(it.icon+' Equipped <b>'+it.n+'</b> (DEF '+it.def+')',2600)}}}
+
+/* ---------------- combat ---------------- */
+function damageMob(m,dmg,crit){if(m.dead)return;m.hp-=dmg;m.hitT=.18;
+  floater(m.x,m.y-m.r-8,(crit?'CRIT ':'')+dmg,crit?'#ffd23a':'#fff');burst(m.x,m.y,'#e5484d',crit?16:8,110);sfx.hit();
+  if(m.hp<=0)killMob(m);}
+function killMob(m){m.dead=true;m.respawn=m.type==='boss'?99999:45;burst(m.x,m.y,MOB_TYPES[m.type].col,30,150);
+  const t=MOB_TYPES[m.type],gold=t.gold[0]+Math.floor(rng()*(t.gold[1]-t.gold[0]+1));
+  S.gold+=gold;gainXp(t.xp);floater(m.x,m.y-30,'+'+gold+' 🪙','#f4c542');sfx.coin();
+  if(t.loot&&(m.type==='boss'||rng()<0.72)){drops.push({x:m.x+(rng()-.5)*30,y:m.y+(rng()-.5)*30,item:t.loot,t:0})}
+  if(rng()<0.16)drops.push({x:m.x+(rng()-.5)*40,y:m.y+(rng()-.5)*40,item:rng()<.6?'potion':'bread',t:0});
+  onKill(m);updateHud();}
+function hurtPlayer(dmg){if(hurtT>0||S.hp<=0)return;const real=Math.max(1,Math.round(dmg-playerDef()*0.9));
+  S.hp-=real;hurtT=.55;sfx.hurt();burst(S.px,S.py,'#e5484d',10,100);
+  floater(S.px,S.py-40,'-'+real,'#ff8a8e');updateHud();
+  if(S.hp<=0)playerDie();}
+function playerDie(){S.deaths++;sfx.death();paused=true;
+  showMenu('<h2>💀 You have fallen</h2><p>The Vale is unforgiving, but Elder Maren drags you back to the fountain. You lose 10% of your gold ('+Math.floor(S.gold*.1)+' 🪙). Deaths so far: '+S.deaths+'.</p>',
+    [{label:'Wake up at the fountain',fn:()=>{S.gold-=Math.floor(S.gold*.1);S.px=1600;S.py=1280;S.hp=S.maxhp;S.mp=S.maxmp;paused=false;hideMenu();updateHud()}}]);}
+function attack(){if(uiOpen||paused||!running)return;
+  if(S.weapon==='sword'){if(swingT>0)return;swingT=.32;sfx.swing();
+    const reach=78;for(const m of mobs){if(m.dead)continue;const d=Math.hypot(m.x-S.px,m.y-S.py);
+      if(d<reach+m.r){const ang=Math.atan2(m.y-S.py,m.x-S.px);
+        let diff=Math.abs(((ang-S.aim+Math.PI*3)%(Math.PI*2))-Math.PI);
+        if(diff<1.25||d<40){const crit=rng()<0.16;
+          damageMob(m,Math.round(playerAtk()*(0.85+rng()*0.4)*(crit?1.8:1)),crit);
+          m.x+=Math.cos(ang)*16;m.y+=Math.sin(ang)*16;}}}}
+  else if(S.weapon==='bow'){if(shootCd>0)return;if(!S.equip.bow){toast('🏹 You have no bow yet — Lila sells one, or find the desert chest.');return}
+    shootCd=.38;sfx.bow();shots.push({x:S.px,y:S.py,vx:Math.cos(S.aim)*560,vy:Math.sin(S.aim)*560,t:0,life:.85,dmg:playerAtk(),kind:'arrow',from:'player'});}
+  else{if(castCd>0)return;if(!S.equip.staff){toast('🪄 You have no staff yet — buy one from Lila or loot the ruins.');return}
+    if(S.mp<9){toast('💙 Not enough mana! Drink an elixir or rest at the inn.');return}
+    castCd=.5;S.mp-=9;sfx.magic();
+    shots.push({x:S.px,y:S.py,vx:Math.cos(S.aim)*380,vy:Math.sin(S.aim)*380,t:0,life:1.6,dmg:playerAtk(),kind:'bolt',from:'player'});updateHud();}}
+function dash(){if(dashCd>0||S.st<22||uiOpen||paused)return;S.st-=22;dashCd=.9;hurtT=Math.max(hurtT,.28);
+  const dx=Math.cos(S.aim),dy=Math.sin(S.aim);burst(S.px,S.py,'#cfe4ff',14,80);
+  tryMove(dx*118,dy*118);beep(420,.16,'sine',.05,300);updateHud();}
+function drinkPotion(){if(invCount('potion')<=0){toast('🧪 No health potions! Craft one (I → Craft) or buy from Lila.');return}
+  if(S.hp>=S.maxhp){toast('❤️ HP already full.');return}
+  give('potion',-1);S.hp=Math.min(S.maxhp,S.hp+55);burst(S.px,S.py,'#53c978',18,90);
+  floater(S.px,S.py-42,'+55 HP','#53c978');beep(740,.2,'sine',.06,240);updateHud();}
+
+/* ---------------- movement & collision ---------------- */
+function blocked(x,y,r){if(x<r+8||y<r+8||x>WORLD.w-r-8||y>WORLD.h-r-8)return true;
+  if(((x-LAKE.x)/(LAKE.rx-6))**2+((y-LAKE.y)/(LAKE.ry-6))**2<1)return true;
+  for(const c of colliders)if(x+r>c.x&&x-r<c.x+c.w&&y+r>c.y&&y-r<c.y+c.h)return true;
+  const cx=Math.floor(x/128),cy=Math.floor(y/128);
+  for(let i=cx-1;i<=cx+1;i++)for(let j=cy-1;j<=cy+1;j++){
+    const cell=SOLID_GRID.get(i+','+j);if(!cell)continue;
+    for(const p of cell){const rr=r+p.r*0.62;
+      if(Math.abs(p.x-x)<rr&&Math.abs(p.y-y)<rr&&Math.hypot(p.x-x,p.y-y)<rr)return true;}}
+  return false;}
+function tryMove(dx,dy){if(!blocked(S.px+dx,S.py,15))S.px+=dx;if(!blocked(S.px,S.py+dy,15))S.py+=dy}
+
+/* ---------------- interaction ---------------- */
+function nearestInteract(){let best=null,bd=86;
+  for(const n of NPCS){const d=Math.hypot(n.x-S.px,n.y-S.py);if(d<bd){bd=d;best={kind:'npc',npc:n,label:'Talk to '+n.name}}}
+  for(const c of CHESTS){if(c.opened)continue;const d=Math.hypot(c.x-S.px,c.y-S.py);
+    if(d<bd){bd=d;best={kind:'chest',chest:c,label:(c.locked?'Unlock ':'Open ')+c.label}}}
+  for(const p of props)if(p.kind==='shrine'){const d=Math.hypot(p.x-S.px,p.y-S.py);
+    if(d<bd){bd=d;best={kind:'shrine',prop:p,label:'Pray at '+p.name+' (heal + save)'}}}
+  if(best)return best; /* NPCs / chests / shrines outrank gathering */
+  for(const p of props){if(p.kind==='herb'||p.kind==='pine'||p.kind==='oak'||p.kind==='rock'||p.kind==='crystal'){
+    if(p.depleted)continue;const d=Math.hypot(p.x-S.px,p.y-S.py);
+    if(d<70&&d<bd){bd=d;best={kind:'gather',prop:p,
+      label:p.kind==='herb'?'Gather Moon Herb 🌿':p.kind==='rock'?'Mine Iron Ore ⛏️':
+            p.kind==='crystal'?'Harvest Star Crystal 💎':'Chop Pine Wood 🪵'}}}}
+  return best;}
+function interact(){const it=nearestInteract();if(!it)return;
+  if(it.kind==='npc')openDialog(it.npc);
+  else if(it.kind==='shrine'){S.hp=S.maxhp;S.mp=S.maxmp;burst(S.px,S.py,'#ffe9a8',34,130);sfx.quest();
+    toast('✨ '+it.prop.name+' restores you fully. Game saved.');saveGame();updateHud();}
+  else if(it.kind==='chest'){const c=it.chest;
+    if(c.locked&&invCount('key')<=0){toast('🔒 The Sunken Vault is locked. The skeleton captain nearby holds the key…');return}
+    if(c.locked){give('key',-1);const q=curQuest();if(q.type==='vault')S.qprog=1;}
+    c.opened=true;S.chests.push(CHESTS.indexOf(c));S.gold+=c.loot.gold;sfx.chest();
+    burst(c.x,c.y,'#f4c542',30,140);
+    let msg='🎁 <b>'+c.label+'</b>: +'+c.loot.gold+' 🪙';
+    if(c.loot.item){give(c.loot.item,c.loot.n||1);msg+=' · '+ITEMS[c.loot.item].icon+' '+ITEMS[c.loot.item].n+(c.loot.n?' ×'+c.loot.n:'');autoEquip(c.loot.item)}
+    toast(msg,4200);updateHud();saveGame(true);}
+  else if(it.kind==='gather'){const p=it.prop;p.depleted=true;p.regrow=26;
+    const item=p.kind==='herb'?'herb':p.kind==='rock'?'ore':p.kind==='crystal'?'crystal':'wood';
+    const n=item==='wood'?2:1;give(item,n);sfx.coin();burst(p.x,p.y,'#a8e08a',12,80);
+    floater(p.x,p.y-24,'+'+n+' '+ITEMS[item].icon+' '+ITEMS[item].n,'#c8f0b0');
+    const q=curQuest();if(q.type==='item'&&q.item===item&&questReady())
+      toast('✅ Enough '+ITEMS[item].n+' — return to '+(NPCS.find(x=>x.id===q.turnIn)||{}).name+'.',3600);
+    updateHud();}}
+
+/* ---------------- dialogue / shop / inn ---------------- */
+let dlgNpc=null;
+function openDialog(npc){dlgNpc=npc;uiOpen=true;sfx.talk();
+  $('dialog').style.display='block';$('dlgRole').textContent=npc.role;$('dlgName').textContent=npc.icon+' '+npc.name;
+  const q=curQuest();let text='',opts=[];
+  const turnInHere=q.turnIn===npc.id&&questReady();
+  const startHere=q.type==='talk'&&q.target===npc.id;
+  if(startHere){text='“Thank the Dawn you came, traveler. Slimes plague our fields, wolves haunt Whisperwood, and smoke rises from Pyraxis\u2019 volcano. Help us, and Emberfall will reward you well. First: Sage Yuna in the western forest needs Moon Herbs.”';
+    opts.push({label:'✅ Accept — I will help Emberfall',fn:()=>{closeDialog();completeQuest()}});}
+  else if(turnInHere){text='“You did it! Emberfall owes you a debt. Take this, with our thanks.”';
+    opts.push({label:'✅ Complete quest: '+q.title,fn:()=>{closeDialog();completeQuest()}});}
+  else if(q.turnIn===npc.id&&(q.type==='item'||q.type==='kill'||q.type==='vault'||q.type==='boss')){
+    text='“How goes \u2018'+q.title+'\u2019? '+q.text+' ('+questProgressText()+')”';}
+  else text={
+    elder:'“The Vale remembers every kindness, traveler. Shrines heal and save your journey — use them before the volcano.”',
+    bram:'“Steel sings when it\u2019s ready. Bring me ore, or craft at your pack (I → Craft). A Knight Blade needs 4 ore and 2 wood.”',
+    lila:'“Potions, bows, staves, armor — everything an adventurer needs! I also buy materials at half price.”',
+    inn:'“A warm bed is 15 gold and restores you fully, advancing time to morning. The stew is on the house.”',
+    finn:'“Mirror Lake hides a chest on its east shore, and wolves prowl the south woods. Mind the water — you can\u2019t swim in armor.”',
+    sage:'“Moon Herbs glow in every biome. Two herbs and slime gel make a fine health potion — check your crafting tab.”',
+    guard:'“Slimes in the fields, wolves in Whisperwood. Keep your stamina for dashing (L) — it makes you briefly untouchable.”',
+    nomad:'“The desert chest east of here holds a Stormbow, if the scorpions allow it. My shrine to the south-east heals travelers.”',
+  }[npc.id]||'“Safe travels.”';
+  if(npc.id==='lila')opts.push({label:'🛒 Shop (buy & sell)',fn:()=>{closeDialog();openPanel('shop')}});
+  if(npc.id==='inn')opts.push({label:'🛏️ Rest until morning — 15 🪙',fn:()=>{
+    if(S.gold<15){toast('🪙 Not enough gold for a room.');return}
+    S.gold-=15;S.hp=S.maxhp;S.mp=S.maxmp;if(S.clock>7*60)S.day++;S.clock=7*60;
+    closeDialog();toast('🌅 You wake rested. Day '+S.day+' begins.');saveGame();updateHud();}});
+  if(npc.id==='elder'&&S.quest>=8)opts.push({label:'🏆 Ask about your legend',fn:()=>{closeDialog();showVictory()}});
+  opts.push({label:'👋 Farewell',fn:closeDialog});
+  $('dlgText').textContent=text;
+  $('dlgOpts').innerHTML='';for(const o of opts){const b=document.createElement('button');
+    b.textContent=o.label;b.onclick=o.fn;$('dlgOpts').appendChild(b);}}
+function closeDialog(){$('dialog').style.display='none';uiOpen=false;dlgNpc=null}
+
+/* ---------------- panels: inventory / craft / shop / map / help ---------------- */
+let panelTab='inv';
+function openPanel(tab){panelTab=tab||panelTab;uiOpen=true;renderPanel();$('panel').style.display='block'}
+function closePanel(){$('panel').style.display='none';uiOpen=false}
+function renderPanel(){const p=$('panel');
+  const tabs=[['inv','🎒 Inventory'],['craft','🔨 Craft'],['shop','🛒 Shop'],['quests','◆ Quests'],['map','🗺️ World Map']];
+  let h='<h2>'+(panelTab==='map'?'🗺️ Emberfall Vale':panelTab==='shop'?'🛒 Lila\u2019s Shop':'🎒 Adventurer\u2019s Pack')+'</h2>';
+  h+='<div class="tabs">'+tabs.map(t=>'<button data-tab="'+t[0]+'" class="'+(panelTab===t[0]?'on':'')+'">'+t[1]+'</button>').join('')
+     +'<button data-tab="close">✕ Close (Esc)</button></div>';
+  h+='<p style="color:var(--mut);margin:0 0 10px">Level '+S.level+' · 🪙 '+S.gold+' gold · ⚔️ ATK '+playerAtk()+' ('+S.weapon+') · 🛡️ DEF '+playerDef()
+     +' · Weapon keys: <kbd>1</kbd> sword <kbd>2</kbd> bow <kbd>3</kbd> staff</p>';
+  if(panelTab==='inv'){const ids=Object.keys(S.inv);
+    h+=ids.length?'<div class="grid">'+ids.map(id=>{const it=ITEMS[id];
+      const equipped=(it.kind==='weapon'&&S.equip[it.slot]===id)||(it.kind==='armor'&&S.equip.armor===id);
+      return '<div class="item"><span class="ic">'+it.ic+'</span><b>'+it.n+(S.inv[id]>1?' ×'+S.inv[id]:'')+(equipped?' ✔':'')+'</b>'
+        +it.desc+(it.atk?'<br>ATK '+it.atk:'')+(it.def?'<br>DEF '+it.def:'')
+        +(it.kind==='weapon'||it.kind==='armor'?'<button data-eq="'+id+'">'+(equipped?'Equipped':'Equip')+'</button>':'')
+        +(it.kind==='use'?'<button data-use="'+id+'">Use</button>':'')+'</div>'}).join('')+'</div>'
+      :'<p>Your pack is empty. Gather herbs, chop wood, loot chests.</p>';}
+  else if(panelTab==='craft'){h+='<div class="grid">'+RECIPES.map((r,i)=>{
+      const can=Object.entries(r.need).every(([k,v])=>invCount(k)>=v);
+      return '<div class="item"><span class="ic">'+ITEMS[r.out].ic+'</span><b>'+ITEMS[r.out].n+'</b>'+r.label
+        +'<br><span style="color:var(--mut)">You have: '+Object.entries(r.need).map(([k,v])=>ITEMS[k].ic+' '+invCount(k)+'/'+v).join(' · ')+'</span>'
+        +'<button data-craft="'+i+'" '+(can?'':'disabled')+'>Craft</button></div>'}).join('')+'</div>'
+      +'<p style="color:var(--mut)">Gather: 🌿 herbs everywhere · 🪵 chop trees · ⛏️ mine rocks · 🟢 slime gel from slimes · 💎 crystals in snow/volcano.</p>';}
+  else if(panelTab==='shop'){h+='<h3>Buy</h3><div class="grid">'+SHOP_STOCK.map(id=>{const it=ITEMS[id];
+      return '<div class="item"><span class="ic">'+it.ic+'</span><b>'+it.n+'</b>'+it.desc+(it.atk?'<br>ATK '+it.atk:'')+(it.def?'<br>DEF '+it.def:'')
+      +'<button data-buy="'+id+'" '+(S.gold<it.price?'disabled':'')+'>Buy · '+it.price+' 🪙</button></div>'}).join('')+'</div>';
+    const sellable=Object.keys(S.inv).filter(id=>ITEMS[id].price>0&&ITEMS[id].kind!=='quest');
+    h+='<h3>Sell (half price)</h3>'+(sellable.length?'<div class="grid">'+sellable.map(id=>{const it=ITEMS[id];
+      return '<div class="item"><span class="ic">'+it.ic+'</span><b>'+it.n+' ×'+S.inv[id]+'</b>'
+      +'<button data-sell="'+id+'">Sell 1 · '+Math.max(1,Math.floor(it.price/2))+' 🪙</button></div>'}).join('')+'</div>':'<p>Nothing to sell.</p>');}
+  else if(panelTab==='quests'){h+=QUESTS.map((q,i)=>{
+      const st=i<S.quest?'✅':i===S.quest?'◆':'🔒';
+      return '<p style="margin:7px 0;'+(i===S.quest?'color:#ffe9a8':'color:var(--mut)')+'">'+st+' <b>'+q.title+'</b> — '+q.text
+        +(i===S.quest&&questProgressText()?' <span style="font-family:monospace">('+questProgressText()+')</span>':'')+'</p>'}).join('')
+      +'<p style="color:var(--mut)">Kills: '+S.kills+' · Deaths: '+S.deaths+' · Chests opened: '+S.chests.length+'/'+CHESTS.length+' · Play time: '+Math.floor(S.playSec/60)+' min</p>';}
+  else if(panelTab==='map'){h+='<canvas id="bigmap" width="660" height="495" style="width:100%;border:1px solid var(--line);border-radius:10px"></canvas>'
+      +'<p style="color:var(--mut)">⭐ you · 🧙 NPC · 🎁 unopened chest · ✨ shrine · 🐉 Pyraxis. North: snow · West: forest & lake · Centre: village & ruins · East: volcano & desert.</p>';}
+  p.innerHTML=h;
+  p.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='close')closePanel();else openPanel(b.dataset.tab)});
+  p.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const id=b.dataset.eq,it=ITEMS[id];
+    if(it.kind==='weapon'){S.equip[it.slot]=id;S.weapon=it.slot}else S.equip.armor=id;
+    sfx.coin();renderPanel();updateHud();});
+  p.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{useItem(b.dataset.use);renderPanel()});
+  p.querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>{const r=RECIPES[+b.dataset.craft];
+    for(const[k,v]of Object.entries(r.need))give(k,-v);give(r.out,1);autoEquip(r.out);
+    sfx.chest();toast('🔨 Crafted '+ITEMS[r.out].icon+' <b>'+ITEMS[r.out].n+'</b>');renderPanel();updateHud();});
+  p.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy,it=ITEMS[id];
+    if(S.gold<it.price)return;S.gold-=it.price;give(id,1);autoEquip(id);sfx.coin();renderPanel();updateHud();});
+  p.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const id=b.dataset.sell,it=ITEMS[id];
+    if(invCount(id)<=0)return;give(id,-1);S.gold+=Math.max(1,Math.floor(it.price/2));
+    if(it.kind==='weapon'&&S.equip[it.slot]===id)S.equip[it.slot]=null;
+    if(it.kind==='armor'&&S.equip.armor===id)S.equip.armor=null;
+    sfx.coin();renderPanel();updateHud();});
+  if(panelTab==='map')drawMap($('bigmap').getContext('2d'),660,495,true);}
+function useItem(id){if(invCount(id)<=0)return;
+  if(id==='potion'){if(S.hp>=S.maxhp){toast('❤️ HP full.');return}give(id,-1);S.hp=Math.min(S.maxhp,S.hp+55)}
+  else if(id==='elixir'){if(S.mp>=S.maxmp){toast('💙 MP full.');return}give(id,-1);S.mp=Math.min(S.maxmp,S.mp+50)}
+  else if(id==='bread'){if(S.hp>=S.maxhp){toast('❤️ HP full.');return}give(id,-1);S.hp=Math.min(S.maxhp,S.hp+22)}
+  else return;burst(S.px,S.py,'#53c978',16,90);beep(740,.2,'sine',.06,240);updateHud();}
+
+/* ---------------- update ---------------- */
+function update(dt){if(!running||paused||uiOpen)return;S.playSec+=dt;
+  /* clock: a full day = 6 real minutes */
+  S.clock+=dt*4;if(S.clock>=1440){S.clock-=1440;S.day++;toast('🌅 <b>Day '+S.day+'</b> dawns over Emberfall Vale.')}
+  weatherT-=dt;if(weatherT<=0){weatherT=35+rng()*45;
+    weather=['clear','clear','clear','rain','fog'][Math.floor(rng()*5)];
+    if(weather==='rain')toast('🌧️ Rain sweeps across the Vale…',2000);
+    if(weather==='fog')toast('🌫️ Fog rolls in…',2000);}
+  /* movement */
+  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyVec.x;
+  let my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joyVec.y;
+  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
+  const sprint=(keys.shift)&&S.st>1&&ml>0.1;
+  const spd=sprint?292:196;
+  if(ml>0.08){S.aim=Math.atan2(my,mx);S.face=mx<0?-1:mx>0?1:S.face;tryMove(mx*spd*dt,my*spd*dt)}
+  S.st=clamp(S.st+(sprint?-26*dt:20*dt),0,100);
+  S.mp=clamp(S.mp+2.6*dt,0,S.maxmp);
+  if(S.clock>360&&S.clock<1140)S.hp=clamp(S.hp+0.55*dt,0,S.maxhp); // gentle daytime regen
+  swingT=Math.max(0,swingT-dt);castCd=Math.max(0,castCd-dt);shootCd=Math.max(0,shootCd-dt);
+  dashCd=Math.max(0,dashCd-dt);hurtT=Math.max(0,hurtT-dt);
+  /* zone banner */
+  const zn=zoneAt(S.px,S.py).name;
+  if(zn!==zoneName){zoneName=zn;if(zoneT>0)toast(zn,2200);zoneT=1}
+  /* lava hurts */
+  for(const p of props)if(p.kind==='lava'&&Math.hypot(p.x-S.px,p.y-S.py)<p.r*0.82){hurtPlayer(9);break}
+  /* NPC wander near home */
+  for(const n of NPCS){n.t=(n.t||0)-dt;
+    if(n.t<=0){n.t=2+rng()*3;n.tx=n.home.x+(rng()-.5)*130;n.ty=n.home.y+(rng()-.5)*100}
+    const d=Math.hypot(n.tx-n.x,n.ty-n.y);
+    if(d>6&&Math.hypot(S.px-n.x,S.py-n.y)>52){n.x+=(n.tx-n.x)/d*34*dt;n.y+=(n.ty-n.y)/d*34*dt}}
+  /* enemies */
+  const night=S.clock<360||S.clock>1140;
+  for(const m of mobs){if(m.dead){if(m.respawn<90000){m.respawn-=dt;
+      if(m.respawn<=0){m.dead=false;m.hp=m.maxhp;m.x=m.home.x;m.y=m.home.y}}continue}
+    m.hitT=Math.max(0,m.hitT-dt);m.atkCd-=dt;
+    const t=MOB_TYPES[m.type],d=Math.hypot(S.px-m.x,S.py-m.y);
+    const aggro=t.aggro*(night?1.25:1);
+    let vx=0,vy=0;
+    if(d<aggro&&S.hp>0){const want=t.ranged?235:t.r+26;
+      if(d>want){vx=(S.px-m.x)/d;vy=(S.py-m.y)/d}
+      else if(t.ranged&&d<150){vx=-(S.px-m.x)/d;vy=-(S.py-m.y)/d}
+      if(m.type==='boss'){ /* boss phases: enrage + radial fire */
+        const frac=m.hp/m.maxhp;m.phase=frac<0.33?3:frac<0.66?2:1;
+        m.specialT=(m.specialT||4)-dt;
+        if(m.specialT<=0){m.specialT=m.phase===3?2.6:4.2;
+          const n=m.phase===3?14:9;for(let i=0;i<n;i++){const a=i/n*6.283+performance.now()/900;
+            shots.push({x:m.x,y:m.y,vx:Math.cos(a)*240,vy:Math.sin(a)*240,t:0,life:1.7,dmg:16,kind:'fire',from:'mob'})}
+          beep(120,.5,'sawtooth',.09,160);toast('🔥 Pyraxis unleashes a ring of fire — dash (L) through it!',2200);}}
+      if(m.atkCd<=0){if(t.ranged&&d<430){m.atkCd=m.type==='boss'?1.15:1.9;
+          const a=Math.atan2(S.py-m.y,S.px-m.x);
+          shots.push({x:m.x,y:m.y,vx:Math.cos(a)*(m.type==='boss'?330:275),vy:Math.sin(a)*(m.type==='boss'?330:275),
+            t:0,life:1.8,dmg:t.atk,kind:m.type==='skeleton'?'bone':m.type==='boss'?'fire':'shadow',from:'mob'});
+          if(m.type==='boss'&&m.phase>=2)for(const off of[-0.22,0.22])
+            shots.push({x:m.x,y:m.y,vx:Math.cos(a+off)*330,vy:Math.sin(a+off)*330,t:0,life:1.8,dmg:t.atk-4,kind:'fire',from:'mob'});}
+        else if(!t.ranged&&d<t.r+34){m.atkCd=0.95;hurtPlayer(t.atk*(0.85+rng()*0.4))}}}
+    else{m.t-=dt;if(m.t<=0){m.t=1.6+rng()*2.6;m.dir=rng()*6.283}
+      if(Math.hypot(m.home.x-m.x,m.home.y-m.y)>190){vx=(m.home.x-m.x)/Math.max(1,Math.hypot(m.home.x-m.x,m.home.y-m.y));
+        vy=(m.home.y-m.y)/Math.max(1,Math.hypot(m.home.x-m.x,m.home.y-m.y))}
+      else{vx=Math.cos(m.dir)*0.4;vy=Math.sin(m.dir)*0.4}}
+    const sp=t.spd*(m.type==='boss'&&m.phase===3?1.45:1)*(night?1.08:1);
+    const nx=m.x+vx*sp*dt,ny=m.y+vy*sp*dt;
+    if(!blocked(nx,m.y,m.r*0.8))m.x=nx;if(!blocked(m.x,ny,m.r*0.8))m.y=ny;}
+  /* projectiles */
+  for(const s of shots){s.t+=dt;
+    if(s.kind==='bolt'&&s.from==='player'){let best=null,bd=340;
+      for(const m of mobs){if(m.dead)continue;const d=Math.hypot(m.x-s.x,m.y-s.y);if(d<bd){bd=d;best=m}}
+      if(best){const a=Math.atan2(best.y-s.y,best.x-s.x),cur=Math.atan2(s.vy,s.vx);
+        let diff=((a-cur+Math.PI*3)%(Math.PI*2))-Math.PI;const na=cur+clamp(diff,-3.4*dt,3.4*dt);
+        const sp=Math.hypot(s.vx,s.vy);s.vx=Math.cos(na)*sp;s.vy=Math.sin(na)*sp;}}
+    s.x+=s.vx*dt;s.y+=s.vy*dt;
+    if(s.from==='player'){for(const m of mobs){if(m.dead)continue;
+      if(Math.hypot(m.x-s.x,m.y-s.y)<m.r+7){const crit=rng()<0.14;
+        damageMob(m,Math.round(s.dmg*(0.85+rng()*0.4)*(crit?1.8:1)),crit);s.t=99;break}}}
+    else if(Math.hypot(S.px-s.x,S.py-s.y)<19){hurtPlayer(s.dmg);s.t=99}}
+  shots=shots.filter(s=>s.t<s.life&&s.x>0&&s.y>0&&s.x<WORLD.w&&s.y<WORLD.h);
+  /* drops magnet + pickup */
+  for(const d of drops){d.t+=dt;const dd=Math.hypot(S.px-d.x,S.py-d.y);
+    if(dd<120){d.x+=(S.px-d.x)*dt*4.5;d.y+=(S.py-d.y)*dt*4.5}
+    if(dd<30){d.got=true;give(d.item,1);floater(S.px,S.py-38,'+ '+ITEMS[d.item].icon+' '+ITEMS[d.item].n,'#c8f0b0');sfx.coin()}}
+  drops=drops.filter(d=>!d.got&&d.t<90);
+  /* regrow gathered props */
+  for(const p of props)if(p.depleted){p.regrow-=dt;if(p.regrow<=0)p.depleted=false}
+  /* particles & floaters */
+  for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt}
+  parts=parts.filter(p=>p.t<p.life);
+  for(const f of floaters){f.t+=dt;f.y-=34*dt} floaters=floaters.filter(f=>f.t<1.15);
+  /* camera */
+  cam.x=lerp(cam.x,S.px,1-Math.pow(0.0015,dt));cam.y=lerp(cam.y,S.py,1-Math.pow(0.0015,dt));
+  cam.x=clamp(cam.x,cvs.width/2-160,WORLD.w-cvs.width/2+160);
+  cam.y=clamp(cam.y,cvs.height/2-120,WORLD.h-cvs.height/2+120);
+  updateHud();
+}
+
+/* ---------------- rendering ---------------- */
+function darkness(){const h=S.clock/60; /* 0 day … 1 deep night */
+  if(h>7&&h<17.5)return 0;if(h>=17.5&&h<20)return (h-17.5)/2.5*0.62;
+  if(h>=20||h<4.5)return 0.62;return (7-h)/2.5*0.62;}
+function draw(){const W=cvs.width,H=cvs.height;ctx.clearRect(0,0,W,H);
+  if(!S){ctx.fillStyle='#223';ctx.fillRect(0,0,W,H);return}
+  const ox=cam.x-W/2,oy=cam.y-H/2,view={x0:ox-90,y0:oy-90,x1:ox+W+90,y1:oy+H+90};
+  /* ground biomes */
+  for(const z of ZONES){ctx.fillStyle=z.col;ctx.fillRect(z.x-ox,z.y-oy,z.w,z.h)}
+  /* texture speckle (deterministic grid hash) */
+  ctx.fillStyle='rgba(0,0,0,0.07)';
+  const gx=Math.floor(view.x0/46),gy=Math.floor(view.y0/46);
+  for(let i=gx;i<gx+W/46+3;i++)for(let j=gy;j<gy+H/46+3;j++){
+    const hsh=Math.abs(Math.sin(i*127.1+j*311.7)*43758.5)%1;
+    if(hsh<0.55)ctx.fillRect(i*46+hsh*30-ox,j*46+((hsh*97)%1)*30-oy,7,3);}
+  /* roads */
+  ctx.strokeStyle='rgba(190,160,105,0.85)';ctx.lineWidth=30;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(1600-ox,760-oy);ctx.lineTo(1600-ox,1700-oy);
+  ctx.moveTo(1050-ox,1200-oy);ctx.lineTo(2300-ox,1200-oy);ctx.stroke();
+  ctx.strokeStyle='rgba(160,128,78,0.5)';ctx.lineWidth=4;ctx.stroke();
+  /* lake */
+  const lg=ctx.createRadialGradient(LAKE.x-ox,LAKE.y-oy,40,LAKE.x-ox,LAKE.y-oy,LAKE.rx);
+  lg.addColorStop(0,'#5fb8d8');lg.addColorStop(1,'#2e7aa8');
+  ctx.fillStyle=lg;ctx.beginPath();ctx.ellipse(LAKE.x-ox,LAKE.y-oy,LAKE.rx,LAKE.ry,0,0,6.283);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=2;
+  for(let i=0;i<5;i++){ctx.beginPath();
+    ctx.ellipse(LAKE.x-ox+Math.sin(performance.now()/900+i)*40,LAKE.y-oy-70+i*36,60+i*22,9,0,0,6.283);ctx.stroke();}
+  /* houses */
+  for(const h of HOUSES){if(h.x>view.x1||h.y>view.y1||h.x+h.w<view.x0||h.y+h.h<view.y0)continue;
+    ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(h.x-ox+7,h.y-oy+9,h.w,h.h);
+    ctx.fillStyle=h.col;ctx.fillRect(h.x-ox,h.y-oy,h.w,h.h);
+    ctx.fillStyle=h.roof;ctx.beginPath();
+    ctx.moveTo(h.x-ox-10,h.y-oy+34);ctx.lineTo(h.x-ox+h.w/2,h.y-oy-34);ctx.lineTo(h.x-ox+h.w+10,h.y-oy+34);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#5a3d24';ctx.fillRect(h.x-ox+h.w/2-15,h.y-oy+h.h-46,30,46);
+    ctx.fillStyle='#ffe9a8';ctx.fillRect(h.x-ox+18,h.y-oy+48,24,24);ctx.fillRect(h.x-ox+h.w-42,h.y-oy+48,24,24);
+    ctx.fillStyle='#fff';ctx.font='bold 13px Georgia';ctx.textAlign='center';
+    ctx.fillText(h.label,h.x-ox+h.w/2,h.y-oy+h.h+17);}
+  /* props, painter-sorted with actors */
+  const drawables=[];
+  for(const p of props)if(p.x>view.x0&&p.x<view.x1&&p.y>view.y0&&p.y<view.y1)drawables.push({y:p.y,f:()=>drawProp(p,ox,oy)});
+  for(const c of CHESTS)if(c.x>view.x0&&c.x<view.x1&&c.y>view.y0&&c.y<view.y1)drawables.push({y:c.y,f:()=>drawChest(c,ox,oy)});
+  for(const n of NPCS)drawables.push({y:n.y,f:()=>drawActor(n.x-ox,n.y-oy,n.icon,n.col,n.name,'#ffe9a8',questMark(n))});
+  for(const m of mobs)if(!m.dead&&m.x>view.x0&&m.x<view.x1&&m.y>view.y0&&m.y<view.y1)
+    drawables.push({y:m.y,f:()=>drawMob(m,ox,oy)});
+  for(const d of drops)drawables.push({y:d.y-1,f:()=>{ctx.font='19px serif';ctx.textAlign='center';
+    ctx.fillText(ITEMS[d.item].ic,d.x-ox,d.y-oy+Math.sin(performance.now()/280+d.x)*3)}});
+  drawables.push({y:S.py,f:()=>drawPlayer(ox,oy)});
+  drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.f());
+  /* projectiles */
+  for(const s of shots){const ic={arrow:'➶',bolt:'🔥',fire:'☄️',bone:'🦴',shadow:'🟣'}[s.kind]||'•';
+    ctx.save();ctx.translate(s.x-ox,s.y-oy);ctx.rotate(Math.atan2(s.vy,s.vx));
+    ctx.font='17px serif';ctx.textAlign='center';ctx.fillText(ic,0,6);ctx.restore();
+    if(s.kind==='bolt'||s.kind==='fire')burstTrail(s,ox,oy);}
+  /* particles + floaters */
+  for(const p of parts){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.col;
+    ctx.beginPath();ctx.arc(p.x-ox,p.y-oy,p.r,0,6.283);ctx.fill();}
+  ctx.globalAlpha=1;ctx.font='bold 14px Georgia';ctx.textAlign='center';
+  for(const f of floaters){ctx.globalAlpha=1-f.t/1.15;ctx.fillStyle=f.col;
+    ctx.strokeStyle='rgba(0,0,0,0.6)';ctx.lineWidth=3;
+    ctx.strokeText(f.txt,f.x-ox,f.y-oy);ctx.fillText(f.txt,f.x-ox,f.y-oy);}
+  ctx.globalAlpha=1;
+  /* day/night + weather + vignette */
+  const dk=darkness();
+  if(dk>0){ctx.fillStyle='rgba(8,10,38,'+dk+')';ctx.fillRect(0,0,W,H);
+    /* stars */
+    ctx.fillStyle='rgba(255,255,255,'+(dk*1.2)+')';
+    for(let i=0;i<70;i++){const sx=(i*173.3)%W,sy=(i*97.7)%(H*0.6);
+      ctx.fillRect(sx,sy,2,2);}
+    /* torch / shrine / player glow cut-outs via radial gradients */
+    const glow=(x,y,r)=>{const g=ctx.createRadialGradient(x,y,4,x,y,r);
+      g.addColorStop(0,'rgba(255,190,80,'+(0.34*dk/0.62)+')');g.addColorStop(1,'rgba(255,190,80,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();};
+    glow(S.px-ox,S.py-oy,150);
+    for(const p of props)if((p.kind==='torch'||p.kind==='shrine'||p.kind==='lava')&&p.x>view.x0&&p.x<view.x1&&p.y>view.y0&&p.y<view.y1)
+      glow(p.x-ox,p.y-oy,p.kind==='lava'?190:105);}
+  if(weather==='rain'){ctx.strokeStyle='rgba(170,200,255,0.55)';ctx.lineWidth=1.4;ctx.beginPath();
+    const t=performance.now()/6;
+    for(let i=0;i<130;i++){const x=(i*89.7+t*1.6)%(W+40)-20,y=(i*57.3+t*4.2)%(H+40)-20;
+      ctx.moveTo(x,y);ctx.lineTo(x-4,y+13);}ctx.stroke();}
+  if(weather==='fog'){ctx.fillStyle='rgba(210,218,235,0.24)';ctx.fillRect(0,0,W,H)}
+  if(S.py<520){ctx.fillStyle='rgba(255,255,255,0.85)'; /* snow in the peaks */
+    const t=performance.now()/22;
+    for(let i=0;i<90;i++){const x=(i*71.3+t)%W,y=(i*43.9+t*2.1)%H;ctx.fillRect(x,y,3,3);}}
+  const vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.34)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  if(hurtT>0.25){ctx.fillStyle='rgba(200,30,40,'+((hurtT-0.25)*0.5)+')';ctx.fillRect(0,0,W,H)}
+  drawMinimap();
+}
+function burstTrail(s,ox,oy){ctx.fillStyle='rgba(255,140,40,0.5)';
+  ctx.beginPath();ctx.arc(s.x-ox,s.y-oy,7,0,6.283);ctx.fill();}
+function questMark(n){const q=curQuest();
+  if(q.type==='talk'&&q.target===n.id)return '❗';
+  if(q.turnIn===n.id&&questReady())return '✅';
+  if(q.turnIn===n.id)return '❓';return '';}
+function drawActor(x,y,icon,col,name,nameCol,mark){
+  ctx.fillStyle='rgba(0,0,0,0.28)';ctx.beginPath();ctx.ellipse(x,y+17,15,5.5,0,0,6.283);ctx.fill();
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,15,0,6.283);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=2;ctx.stroke();
+  ctx.font='19px serif';ctx.textAlign='center';ctx.fillText(icon,x,y+7);
+  if(name){ctx.font='bold 11.5px Georgia';ctx.strokeStyle='rgba(0,0,0,0.65)';ctx.lineWidth=3;
+    ctx.strokeText(name,x,y-24);ctx.fillStyle=nameCol||'#fff';ctx.fillText(name,x,y-24);}
+  if(mark){ctx.font='17px serif';ctx.fillText(mark,x,y-40+Math.sin(performance.now()/300)*3)}}
+function drawPlayer(ox,oy){const x=S.px-ox,y=S.py-oy;
+  if(hurtT>0&&Math.floor(performance.now()/70)%2===0)ctx.globalAlpha=0.45;
+  drawActor(x,y,'🧝','#2e6fd8','You · Lv '+S.level,'#bcd6ff','');
+  /* weapon + swing arc */
+  ctx.save();ctx.translate(x,y);ctx.rotate(S.aim);
+  ctx.font='19px serif';ctx.textAlign='center';
+  const wic=S.weapon==='sword'?'🗡️':S.weapon==='bow'?'🏹':'🪄';
+  ctx.fillText(wic,22,7);
+  if(swingT>0){ctx.strokeStyle='rgba(255,240,190,'+(swingT*2.4)+')';ctx.lineWidth=7;
+    ctx.beginPath();ctx.arc(0,0,58,-1.15+(0.32-swingT)*7.2,-0.35+(0.32-swingT)*7.2);ctx.stroke();}
+  ctx.restore();ctx.globalAlpha=1;}
+function drawMob(m,ox,oy){const t=MOB_TYPES[m.type],x=m.x-ox,y=m.y-oy;
+  const bob=Math.sin(performance.now()/240+m.home.x)*2.5;
+  if(m.hitT>0){ctx.fillStyle='rgba(255,60,60,0.55)';ctx.beginPath();ctx.arc(x,y+bob,t.r+5,0,6.283);ctx.fill()}
+  drawActor(x,y+bob,t.icon,t.col,m.captain?'☠️ Skeleton Captain':t.name,m.type==='boss'?'#ffb3b8':'#fff','');
+  if(m.hp<m.maxhp){const w=Math.max(38,t.r*2);ctx.fillStyle='rgba(0,0,0,0.6)';
+    ctx.fillRect(x-w/2,y-t.r-16,w,6);ctx.fillStyle=m.type==='boss'?'#e5484d':'#53c978';
+    ctx.fillRect(x-w/2+1,y-t.r-15,(w-2)*clamp(m.hp/m.maxhp,0,1),4);}}
+function drawChest(c,ox,oy){const x=c.x-ox,y=c.y-oy;
+  ctx.fillStyle='rgba(0,0,0,0.25)';ctx.beginPath();ctx.ellipse(x,y+14,19,6,0,0,6.283);ctx.fill();
+  ctx.font='34px serif';ctx.textAlign='center';
+  ctx.globalAlpha=c.opened?0.45:1;ctx.fillText(c.opened?'📦':c.locked?'🔐':'🎁',x,y+12);ctx.globalAlpha=1;
+  if(!c.opened){ctx.font='14px serif';ctx.fillText('✨',x+16,y-14+Math.sin(performance.now()/320)*3)}}
+function drawProp(p,ox,oy){const x=p.x-ox,y=p.y-oy;ctx.textAlign='center';
+  const sway=Math.sin(performance.now()/700+p.seed)*1.6;
+  switch(p.kind){
+    case 'pine':ctx.font=(p.r*2.5)+'px serif';ctx.fillText('🌲',x+sway,y+p.r);break;
+    case 'oak':ctx.font=(p.r*2.6)+'px serif';ctx.fillText('🌳',x+sway,y+p.r);break;
+    case 'cactus':ctx.font=(p.r*2.4)+'px serif';ctx.fillText('🌵',x,y+p.r);break;
+    case 'rock':ctx.font=(p.r*2.1)+'px serif';ctx.fillText(p.depleted?'🪨':'⛰️',x,y+p.r*0.8);break;
+    case 'crystal':ctx.font=(p.r*2)+'px serif';ctx.globalAlpha=p.depleted?0.3:1;
+      ctx.fillText('💎',x,y+p.r*0.8);ctx.globalAlpha=1;break;
+    case 'herb':if(!p.depleted){ctx.font='19px serif';ctx.fillText('🌿',x,y+7)}break;
+    case 'flower':ctx.font='13px serif';ctx.fillText(['🌼','🌸','🌺','🪻'][Math.floor(p.seed)%4],x,y+5);break;
+    case 'mushroom':ctx.font='15px serif';ctx.fillText('🍄',x,y+6);break;
+    case 'pillar':ctx.font='40px serif';ctx.fillText('🏛️',x,y+16);break;
+    case 'torch':ctx.font='21px serif';ctx.fillText('🔥',x,y+8);break;
+    case 'fountain':ctx.font='56px serif';ctx.fillText('⛲',x,y+20);break;
+    case 'well':ctx.font='34px serif';ctx.fillText('🪣',x,y+13);break;
+    case 'shrine':ctx.font='44px serif';ctx.fillText('⛩️',x,y+17);
+      ctx.font='bold 11px Georgia';ctx.strokeStyle='rgba(0,0,0,0.6)';ctx.lineWidth=3;
+      ctx.strokeText(p.name,x,y-30);ctx.fillStyle='#ffe9a8';ctx.fillText(p.name,x,y-30);break;
+    case 'vault':ctx.font='52px serif';ctx.fillText('🏺',x,y+19);break;
+    case 'lava':{const g=ctx.createRadialGradient(x,y,8,x,y,p.r);
+      g.addColorStop(0,'#ffb03a');g.addColorStop(0.6,'#e85d1e');g.addColorStop(1,'rgba(160,40,16,0.25)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,p.r,p.r*0.62,0,0,6.283);ctx.fill();
+      ctx.fillStyle='rgba(255,220,130,0.8)';
+      for(let i=0;i<4;i++){const a=performance.now()/600+i*1.7;
+        ctx.beginPath();ctx.arc(x+Math.cos(a)*p.r*0.4,y+Math.sin(a)*p.r*0.24,5,0,6.283);ctx.fill();}}break;
+  }}
+function drawMap(g,W,H,big){const sx=W/WORLD.w,sy=H/WORLD.h;
+  for(const z of ZONES){g.fillStyle=z.col;g.fillRect(z.x*sx,z.y*sy,z.w*sx,z.h*sy)}
+  g.fillStyle='#3f96c4';g.beginPath();g.ellipse(LAKE.x*sx,LAKE.y*sy,LAKE.rx*sx,LAKE.ry*sy,0,0,6.283);g.fill();
+  g.fillStyle='#8a5a33';for(const h of HOUSES)g.fillRect(h.x*sx,h.y*sy,Math.max(3,h.w*sx),Math.max(3,h.h*sy));
+  g.textAlign='center';
+  if(big){g.font='15px serif';
+    for(const p of props)if(p.kind==='shrine')g.fillText('✨',p.x*sx,p.y*sy+5);
+    for(const c of CHESTS)if(!c.opened)g.fillText('🎁',c.x*sx,c.y*sy+5);
+    for(const n of NPCS)g.fillText('🧙',n.x*sx,n.y*sy+5);
+    const boss=mobs.find(m=>m.type==='boss');if(boss&&!boss.dead)g.fillText('🐉',boss.x*sx,boss.y*sy+6);
+    g.font='bold 12px Georgia';g.fillStyle='#223';
+    for(const z of ZONES)g.fillText(z.name,(z.x+z.w/2)*sx,(z.y+26)*sy+8);}
+  g.font=(big?19:13)+'px serif';g.fillText('⭐',S.px*sx,S.py*sy+6);}
+function drawMinimap(){mmx.clearRect(0,0,168,126);drawMap(mmx,168,126,false);
+  mmx.strokeStyle='rgba(255,255,255,0.65)';mmx.lineWidth=1;
+  mmx.strokeRect((cam.x-cvs.width/2)*168/WORLD.w,(cam.y-cvs.height/2)*126/WORLD.h,
+                 cvs.width*168/WORLD.w,cvs.height*126/WORLD.h);}
+
+/* ---------------- HUD ---------------- */
+function updateHud(){if(!S)return;
+  $('hpFill').style.width=clamp(S.hp/S.maxhp*100,0,100)+'%';
+  $('hpTxt').textContent='❤️ '+Math.ceil(S.hp)+' / '+S.maxhp;
+  $('mpFill').style.width=clamp(S.mp/S.maxmp*100,0,100)+'%';
+  $('mpTxt').textContent='💙 '+Math.floor(S.mp)+' / '+S.maxmp;
+  $('stFill').style.width=clamp(S.st,0,100)+'%';
+  $('stTxt').textContent='⚡ stamina';
+  $('xpFill').style.width=clamp(S.xp/xpNeed()*100,0,100)+'%';
+  $('statLine').textContent='⭐ Lv '+S.level+'   🪙 '+S.gold+'   ⚔️ '+playerAtk()+'   🛡️ '+playerDef();
+  const hh=Math.floor(S.clock/60),mm2=Math.floor(S.clock%60);
+  const icon=hh>=6&&hh<18?'☀️':hh>=18&&hh<20?'🌇':'🌙';
+  $('clock').textContent=icon+' Day '+S.day+' · '+String(hh).padStart(2,'0')+':'+String(mm2).padStart(2,'0')
+    +(weather==='rain'?' · 🌧️':weather==='fog'?' · 🌫️':'');
+  const q=curQuest();$('questTxt').innerHTML='<b>'+q.title+'</b><br>'+q.text;
+  $('questProg').textContent=questProgressText()+(questReady()&&q.turnIn?'  → return to '+(NPCS.find(n=>n.id===q.turnIn)||{}).name:'');
+  const slots=[['sword','🗡️','1 sword'],['bow','🏹','2 bow'],['staff','🪄','3 staff'],['potion','🧪','Q ×'+invCount('potion')]];
+  $('hotbar').innerHTML=slots.map(s=>'<div class="slot'+(S.weapon===s[0]?' on':'')+'">'+s[1]+'<small>'+s[2]+'</small></div>').join('');
+  const boss=mobs.find(m=>m.type==='boss');
+  const showBoss=boss&&!boss.dead&&Math.hypot(boss.x-S.px,boss.y-S.py)<560;
+  $('bossBar').style.display=showBoss?'block':'none';
+  if(showBoss){$('bossFill').style.width=clamp(boss.hp/boss.maxhp*100,0,100)+'%';
+    $('bossTxt').textContent=Math.ceil(boss.hp)+' / '+boss.maxhp+'  ·  phase '+(boss.phase||1);}
+  const it=running&&!uiOpen&&!paused?nearestInteract():null;
+  const pr=$('prompt');
+  if(it){pr.style.display='block';pr.innerHTML='<kbd>E</kbd> '+it.label}else pr.style.display='none';}
+
+/* ---------------- save / load ---------------- */
+function saveGame(silent){if(!S)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));
+  if(!silent)toast('💾 Game saved — Day '+S.day+', level '+S.level+'.');}catch(e){if(!silent)toast('⚠️ Save failed: '+e.message)}}
+function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
+  const s=JSON.parse(raw);return Object.assign(freshState(),s);}catch(e){return null}}
+function startGame(state){S=state;mobs=spawnMobs();shots=[];parts=[];floaters=[];drops=[];
+  for(const i of S.chests)if(CHESTS[i])CHESTS[i].opened=true;
+  if(S.quest>=8){const boss=mobs.find(m=>m.type==='boss');if(boss){boss.dead=true;boss.respawn=99999}}
+  cam={x:S.px,y:S.py};zoneName='';zoneT=0;running=true;paused=false;uiOpen=false;
+  hideMenu();updateHud();
+  toast('🏡 Welcome to <b>Emberfall Vale</b>. '+(S.quest===0?'Elder Maren (❗) waits by the fountain.':'Quest: '+curQuest().title),4600);}
+
+/* ---------------- menus ---------------- */
+function showMenu(html,buttons){const m=$('menu');m.style.display='flex';
+  m.innerHTML='<div class="card">'+html+'<div class="row"></div></div>';
+  const row=m.querySelector('.row');
+  for(const b of buttons){const btn=document.createElement('button');btn.textContent=b.label;
+    if(b.primary)btn.className='primary';btn.onclick=b.fn;row.appendChild(btn);}}
+function hideMenu(){$('menu').style.display='none'}
+function showTitle(){const save=loadGame();paused=false;running=false;
+  showMenu('<h2>⚔️ AURELIA</h2><p style="letter-spacing:3px;color:var(--mut);margin:0">EMBERFALL VALE · AN OPEN-WORLD ADVENTURE</p>'
+    +'<p>One file. One hero. A whole valley: snow peaks, whispering forest, a mirror lake, sunken ruins, a burning desert and the volcano where <b style="color:#ffb3b8">Pyraxis, the Ember Dragon</b>, waits.</p>'
+    +'<p>Take quests from 8 villagers, gather and craft, trade at Lila\u2019s shop, master sword, bow and staff, open 8 hidden chests, survive the night — and bring the Ember Heart home.</p>'
+    +'<table class="keys"><tr><td><kbd>WASD</kbd> / arrows</td><td>Move</td><td><kbd>Space</kbd>/<kbd>J</kbd></td><td>Attack</td></tr>'
+    +'<tr><td><kbd>Shift</kbd></td><td>Sprint</td><td><kbd>L</kbd></td><td>Dash (invincible)</td></tr>'
+    +'<tr><td><kbd>E</kbd></td><td>Talk / gather / open</td><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></td><td>Sword / bow / staff</td></tr>'
+    +'<tr><td><kbd>Q</kbd></td><td>Health potion</td><td><kbd>I</kbd> · <kbd>M</kbd> · <kbd>P</kbd></td><td>Pack · map · pause</td></tr></table>'
+    +(save?'<p style="color:var(--gold)">Saved game found: Day '+save.day+', level '+save.level+', quest '+(Math.min(save.quest+1,9))+'/9.</p>':''),
+    (save?[{label:'▶ Continue — Day '+save.day+', Lv '+save.level,primary:true,fn:()=>startGame(save)}]:[])
+    .concat([{label:save?'🆕 New game (overwrite save)':'▶ Begin the adventure',primary:!save,
+      fn:()=>{if(save&&!confirm('Start over? Your saved adventure will be overwritten.'))return;
+        try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+        for(const c of CHESTS)c.opened=false;startGame(freshState());}}]));}
+function showVictory(){showMenu('<h2>🏆 Legend of Emberfall</h2>'
+  +'<p>Pyraxis has fallen, the volcano cools, and the Vale sings your name. You finished the main quest in '
+  +Math.floor(S.playSec/60)+' minutes, at level '+S.level+', with '+S.kills+' victories, '+S.chests.length+'/'+CHESTS.length
+  +' chests opened and '+S.deaths+' deaths.</p>'
+  +'<p>The world stays open: hunt the remaining chests, craft the best gear, reach level 10, or simply watch the sun set over Mirror Lake.</p>',
+  [{label:'🌍 Keep exploring (free-roam)',primary:true,fn:()=>{hideMenu();paused=false}},
+   {label:'💾 Save & title screen',fn:()=>{saveGame();showTitle()}}]);paused=true;}
+function showHelp(){const wasRunning=running;paused=true;
+  showMenu('<h2>📖 How to play</h2>'
+   +'<p><b>Goal:</b> follow the quest tracker (top-right) from Elder Maren to the Ember Dragon. Talk with <kbd>E</kbd> — ❗ starts a quest, ✅ turns one in.</p>'
+   +'<p><b>Combat:</b> <kbd>Space</kbd> attacks with the selected weapon (<kbd>1</kbd> sword arc, <kbd>2</kbd> bow, <kbd>3</kbd> homing staff bolt, costs mana). <kbd>L</kbd> dashes through danger. <kbd>Q</kbd> drinks a potion. Enemies hit harder and see farther at night.</p>'
+   +'<p><b>Survival:</b> gather 🌿 herbs, 🪵 wood, ⛏️ ore and 💎 crystals with <kbd>E</kbd>; craft gear in <kbd>I</kbd> → Craft; sell materials to Lila; rest at the inn (15 🪙) or pray at ⛩️ shrines to heal and save.</p>'
+   +'<p><b>World:</b> snow north, forest west, lake south-west, ruins south, desert south-east, volcano north-east. <kbd>M</kbd> opens the map. The game autosaves on quest completion, chests and shrines; <kbd>💾 Save</kbd> saves anytime.</p>',
+   [{label:'▶ Back to the Vale',primary:true,fn:()=>{hideMenu();paused=!wasRunning}}]);}
+
+/* ---------------- input ---------------- */
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;
+  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
+  if(!running)return;
+  if(k==='escape'){if(uiOpen){closePanel();closeDialog()}else if(!paused){paused=true;
+    showMenu('<h2>⏸️ Paused</h2><p>Day '+S.day+' · Level '+S.level+' · Quest: '+curQuest().title+'</p>',
+      [{label:'▶ Resume',primary:true,fn:()=>{hideMenu();paused=false}},
+       {label:'💾 Save game',fn:()=>saveGame()},
+       {label:'🏠 Title screen',fn:()=>{saveGame(true);showTitle()}}]);}
+    return;}
+  if(paused||uiOpen)return;
+  if(k===' '||k==='j')attack();
+  else if(k==='k'){const prev=S.weapon;S.weapon='staff';attack();S.weapon=prev;updateHud()}
+  else if(k==='l')dash();
+  else if(k==='e')interact();
+  else if(k==='q')drinkPotion();
+  else if(k==='1'){S.weapon='sword';updateHud()}
+  else if(k==='2'){S.weapon='bow';if(!S.equip.bow)toast('🏹 No bow yet — Lila sells one for 90 🪙.');updateHud()}
+  else if(k==='3'){S.weapon='staff';if(!S.equip.staff)toast('🪄 No staff yet — Lila sells one for 110 🪙.');updateHud()}
+  else if(k==='i')openPanel('inv');
+  else if(k==='m')openPanel('map');
+  else if(k==='p'){paused=true;showMenu('<h2>⏸️ Paused</h2><p>Day '+S.day+' · Level '+S.level+'</p>',
+    [{label:'▶ Resume',primary:true,fn:()=>{hideMenu();paused=false}},
+     {label:'💾 Save game',fn:()=>saveGame()},
+     {label:'🏠 Title screen',fn:()=>{saveGame(true);showTitle()}}]);}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+cvs.addEventListener('pointerdown',e=>{if(!running||paused||uiOpen)return;
+  const r=cvs.getBoundingClientRect();
+  const wx=cam.x-cvs.width/2+(e.clientX-r.left)/r.width*cvs.width;
+  const wy=cam.y-cvs.height/2+(e.clientY-r.top)/r.height*cvs.height;
+  S.aim=Math.atan2(wy-S.py,wx-S.px);S.face=Math.cos(S.aim)<0?-1:1;attack();});
+$('btnInv').onclick=()=>{if(running)uiOpen?closePanel():openPanel('inv')};
+$('btnMap').onclick=()=>{if(running)openPanel('map')};
+$('btnSave').onclick=()=>{if(running)saveGame()};
+$('btnHelp').onclick=()=>showHelp();
+$('btnSound').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊 Sound':'🔇 Muted';
+  if(soundOn)sfx.coin();};
+/* touch joystick + buttons */
+(function(){const joy=$('joy'),knob=$('joyKnob');let joyId=null;
+  function setKnob(dx,dy){knob.style.left=(34+dx*32)+'px';knob.style.top=(34+dy*32)+'px'}
+  joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(e.pointerId);move(e)});
+  joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)move(e)});
+  const end=e=>{if(e.pointerId===joyId){joyId=null;joyVec={x:0,y:0};setKnob(0,0)}};
+  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
+  function move(e){const r=joy.getBoundingClientRect();
+    let dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2);
+    const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}joyVec={x:dx,y:dy};setKnob(dx,dy);
+    if(l>0.25&&S)S.aim=Math.atan2(dy,dx);}
+  document.querySelectorAll('.tbtns button').forEach(b=>{
+    b.addEventListener('pointerdown',e=>{e.preventDefault();if(!running)return;
+      ({atk:attack,use:interact,dash:dash,pot:drinkPotion})[b.dataset.act]();});});})();
+
+/* ---------------- main loop ---------------- */
+let lastT=performance.now(),autosaveT=60;
+function frame(now){requestAnimationFrame(frame);
+  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  if(running&&!paused&&!uiOpen){update(dt);
+    autosaveT-=dt;if(autosaveT<=0){autosaveT=60;saveGame(true)}}
+  draw();}
+function fitCanvas(){const stage=$('stage').getBoundingClientRect();
+  cvs.width=Math.max(640,Math.floor(stage.width));cvs.height=Math.max(400,Math.floor(stage.height));}
+addEventListener('resize',fitCanvas);
+fitCanvas();S=freshState();mobs=spawnMobs();cam={x:S.px,y:S.py};
+updateHud();showTitle();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
